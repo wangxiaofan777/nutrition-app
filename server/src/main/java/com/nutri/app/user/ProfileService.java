@@ -7,6 +7,7 @@ import com.nutri.app.recommend.Gender;
 import com.nutri.app.recommend.Goal;
 import com.nutri.app.recommend.NutrientMath;
 import com.nutri.app.user.mapper.UserProfileMapper;
+import com.nutri.app.weight.WeightService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ import java.util.Optional;
 public class ProfileService {
 
     private final UserProfileMapper userProfileMapper;
+    private final WeightService weightService;
 
     public Optional<UserProfileEntity> latest(Long userId) {
         return Optional.ofNullable(userProfileMapper.selectOne(new LambdaQueryWrapper<UserProfileEntity>()
@@ -57,10 +59,19 @@ public class ProfileService {
     }
 
     public ProfileController.ProfileResp targets(UserProfileEntity p) {
+        return targets(p, effectiveWeightKg(p));
+    }
+
+    /** 体重口径：优先取最近一条体重记录，否则用档案体重（记体重后目标自动联动）。 */
+    public double effectiveWeightKg(UserProfileEntity p) {
+        return weightService.latest(p.getUserId()).orElse(p.getWeightKg());
+    }
+
+    public ProfileController.ProfileResp targets(UserProfileEntity p, double weightKg) {
         Gender gender = Gender.of(p.getGender());
         ActivityLevel activity = ActivityLevel.of(p.getActivityLevel());
         Goal goal = Goal.of(p.getGoal());
-        double bmr = NutrientMath.bmr(gender, NutrientMath.age(p.getBirthYear()), p.getHeightCm(), p.getWeightKg());
+        double bmr = NutrientMath.bmr(gender, NutrientMath.age(p.getBirthYear()), p.getHeightCm(), weightKg);
         double tdee = NutrientMath.tdee(bmr, activity);
         double target = NutrientMath.targetKcal(gender, bmr, tdee, goal);
         NutrientMath.Macros macros = NutrientMath.macros(target);

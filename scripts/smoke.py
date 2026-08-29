@@ -106,13 +106,32 @@ def main():
     step("weight upsert same day", ok and p.get("data", {}).get("weightKg") == 74.0, p)
 
     # 10. 周报
-    ok, p = call("GET", "/api/v1/report/weekly", token=token)
+    ok, p = call("GET", "/api/v1/report/week", token=token)
     rep = p.get("data") or {}
-    step("weekly report", ok and rep.get("checkinCount", 0) >= 1 and len(rep.get("categories") or []) == 6, p)
-    print(f"     日均 {rep.get('avgKcalIn')} kcal，打卡 {rep.get('checkinCount')}/21，"
+    step("weekly report", ok and rep.get("period") == "week"
+         and rep.get("checkinCount", 0) >= 1 and len(rep.get("categories") or []) == 6, p)
+    print(f"     日均 {rep.get('avgKcalIn')} kcal，打卡 {rep.get('checkinCount')} 餐，"
           f"宏量 P{rep.get('proteinShare')}/F{rep.get('fatShare')}/C{rep.get('carbShare')}")
 
-    # 11. 未登录 401
+    # 11. 月报/年报（同一聚合，窗口与参照频次参数化）
+    for period in ("month", "year"):
+        ok, p = call("GET", f"/api/v1/report/{period}", token=token)
+        rep2 = p.get("data") or {}
+        cats = rep2.get("categories") or []
+        step(f"{period} report", ok and rep2.get("period") == period
+             and len(cats) == 6 and all(c["reference"] > 0 for c in cats), p)
+
+    # 12. 非法周期
+    ok, p = call("GET", "/api/v1/report/decade", token=token, expect=400)
+    step("invalid period rejected", ok, p)
+
+    # 13. 体重联动：记体重后 force 重算，目标应低于建档时（75kg → 74kg）
+    ok, p = call("GET", "/api/v1/plan/today?force=true", token=token)
+    new_target = (p.get("data") or {}).get("targetKcal", 0)
+    step("weight drives plan target", ok and 0 < new_target < targets["targetKcal"], p)
+    print(f"     目标 {targets.get('targetKcal')} → {new_target} kcal（体重 75→74）")
+
+    # 14. 未登录 401
     ok, p = call("GET", "/api/v1/profile", expect=401)
     step("401 without token", ok, p)
 

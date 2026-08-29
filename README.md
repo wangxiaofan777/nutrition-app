@@ -34,6 +34,12 @@ docker compose up -d --build
 
 服务在 `http://127.0.0.1:8080`，健康检查 `GET /api/v1/health`。首次启动自动建表（schema.sql）并灌入 30 道种子菜谱。
 
+服务起来后可跑端到端冒烟（登录→建档→三餐→打卡→换一换→体重→周/月/年报，共 18 项）：
+
+```bash
+python3 scripts/smoke.py
+```
+
 ### 前端
 
 ```bash

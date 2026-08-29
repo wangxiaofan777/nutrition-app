@@ -4,8 +4,9 @@ import type {
   PlanMeal,
   Profile,
   Recipe,
+  ReportPeriodType,
+  ReportResp,
   SaveProfileReq,
-  WeeklyReport,
   WeightItem,
 } from "./types";
 
@@ -106,5 +107,6 @@ export const api = {
 
   weightList: () => request<WeightItem[]>("GET", "/api/v1/weight/list"),
 
-  weeklyReport: () => request<WeeklyReport>("GET", "/api/v1/report/weekly"),
+  report: (period: ReportPeriodType) =>
+    request<ReportResp>("GET", `/api/v1/report/${period}`),
 };

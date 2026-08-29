@@ -35,8 +35,8 @@
 - 每日三餐推荐：规则引擎（详见 [algorithm.md](./algorithm.md)），生成 1 主推 + 2 备选
 - 一键打卡；从菜谱库搜索自选记录；分量系数（0.5 / 1 / 1.5 / 2）
 - 每餐「换一换」：在备选间切换，并计入近期吃过的菜降低重复
-- 体重记录（按天去重，可补记）
-- 周报：日均热量 vs 目标、宏量配比、打卡率、体重变化、膳食宝塔类别频次短板
+- 体重记录（按天去重，可补记），记体重后推荐目标自动联动（优先取最近体重记录计算 BMR/TDEE）
+- 报告：周 / 月 / 年切换（月/年为自然周期至今，含与上一等长窗口的日均环比），内容含日均热量 vs 目标、宏量配比、打卡率、体重变化、膳食宝塔类别频次短板
 - 接口与数据表见 server/src/main/resources/schema.sql
 
 **明确不做（出圈声明）：**
@@ -45,7 +45,6 @@
 - ❌ 体脂秤/手环等硬件接入（v2+）
 - ❌ 社交 / 社区 / 排行榜
 - ❌ 任何疾病相关食谱或健康诊断（合规红线，见 [compliance.md](./compliance.md)）
-- ❌ 月报 / 年报（v0.2 加，聚合口径与周报同源）
 - ❌ 付费 / 会员
 
 ## 5. 页面清单
@@ -57,7 +56,7 @@
 | 今日 | pages/index/index | 三餐推荐卡片 + 换一换 + 一键打卡 + 今日热量进度 |
 | 记录 | pages/log/log | 按天查看/补充饮食记录（搜索菜谱 + 分量） |
 | 体重 | pages/weight/weight | 记体重 + 历史列表 |
-| 报告 | pages/report/report | 周报（v0.2 加月报/年报切换） |
+| 报告 | pages/report/report | 周 / 月 / 年报告切换 |
 | 我的 | pages/mine/mine | 指标概览与 BMR/TDEE/目标热量、改指标、记录体重、注销 |
 
 tabBar：今日 / 记录 / 报告 / 我的。
@@ -76,11 +75,11 @@ tabBar：今日 / 记录 / 报告 / 我的。
 | GET | /logs/day?date= | 某天的记录列表 |
 | POST | /weight | 记体重（按天 upsert） |
 | GET | /weight/list | 体重历史（最近 90 条） |
-| GET | /report/weekly | 周报 |
+| GET | /report/{period} | 周期报告（period = week / month / year） |
 | GET | /health | 健康检查（compose healthcheck 用） |
 
 ## 7. 里程碑
 
 - **M0（当前仓库）**：可运行骨架——规则引擎 + 上述接口 + 7 个页面 + docker-compose（postgres + server）。
-- **M1**：菜谱库扩充到 300+（成分表校准）、菜谱管理 admin（复用 TalkBuddy admin 模式）、月报年报、报告分享海报。
+- **M1**：菜谱库扩充到 300+（成分表校准）、菜谱管理 admin（复用 TalkBuddy admin 模式）、报告分享海报。
 - **M2**：拍照识别、体脂秤接入、AI 周报文案、会员。

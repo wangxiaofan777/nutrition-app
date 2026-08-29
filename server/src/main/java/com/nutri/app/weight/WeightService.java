@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +33,16 @@ public class WeightService {
         entity.setCreatedAt(LocalDateTime.now());
         weightLogMapper.insert(entity);
         return entity;
+    }
+
+    /** 最近一次体重记录（供推荐目标联动，无记录返回空）。 */
+    public Optional<Double> latest(Long userId) {
+        WeightLogEntity w = weightLogMapper.selectOne(new LambdaQueryWrapper<WeightLogEntity>()
+                .eq(WeightLogEntity::getUserId, userId)
+                .orderByDesc(WeightLogEntity::getMeasuredDate)
+                .orderByDesc(WeightLogEntity::getId)
+                .last("LIMIT 1"));
+        return Optional.ofNullable(w).map(WeightLogEntity::getWeightKg);
     }
 
     public List<WeightLogEntity> list(Long userId, int limit) {

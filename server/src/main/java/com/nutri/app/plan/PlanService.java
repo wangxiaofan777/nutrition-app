@@ -125,6 +125,16 @@ public class PlanService {
     }
 
     private void regenerate(Long userId, DailyPlanEntity plan) {
+        // 指标可能已变化（如记了体重触发联动），方案头需按最新指标重算
+        UserProfileEntity profile = profileService.requireLatest(userId);
+        var resp = profileService.targets(profile);
+        plan.setTargetKcal(resp.getTargetKcal());
+        plan.setBmr(resp.getBmr());
+        plan.setTdee(resp.getTdee());
+        plan.setProteinG(resp.getProteinG());
+        plan.setFatG(resp.getFatG());
+        plan.setCarbG(resp.getCarbG());
+        dailyPlanMapper.updateById(plan);
         planMealMapper.delete(new LambdaQueryWrapper<PlanMealEntity>()
                 .eq(PlanMealEntity::getPlanId, plan.getId()));
         insertMeals(userId, plan);

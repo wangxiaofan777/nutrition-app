@@ -99,11 +99,16 @@ export interface NameCount {
   count: number;
 }
 
-export interface WeeklyReport {
+export type ReportPeriodType = "week" | "month" | "year";
+
+export interface ReportResp {
+  period: ReportPeriodType;
+  periodLabel: string;
   start: string;
   end: string;
   targetKcal: number;
   avgKcalIn: number;
+  prevAvgKcalIn: number | null;
   daysLogged: number;
   checkinCount: number;
   checkinRate: number;

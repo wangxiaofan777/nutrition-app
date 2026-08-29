@@ -1,7 +1,16 @@
 <template>
   <view>
+    <view class="seg">
+      <text
+        v-for="p in periods"
+        :key="p.value"
+        :class="['seg-item', { on: period === p.value }]"
+        @tap="switchPeriod(p.value)"
+      >{{ p.label }}</text>
+    </view>
+
     <view class="card" v-if="report">
-      <view class="section-title">最近 7 天（{{ report.start }} ~ {{ report.end }}）</view>
+      <view class="section-title">{{ report.periodLabel }}（{{ report.start }} ~ {{ report.end }}）</view>
       <view class="stat-grid">
         <view class="stat">
           <view class="stat-num">{{ Math.round(report.avgKcalIn) }}</view>
@@ -13,8 +22,12 @@
         </view>
         <view class="stat">
           <view class="stat-num">{{ Math.round(report.checkinRate * 100) }}%</view>
-          <view class="muted">打卡率 ({{ report.checkinCount }}/21)</view>
+          <view class="muted">打卡率（{{ report.checkinCount }} 餐）</view>
         </view>
+      </view>
+      <view class="muted prev-line" v-if="report.prevAvgKcalIn !== null">
+        上一周期日均 {{ Math.round(report.prevAvgKcalIn) }} kcal，
+        {{ avgDiff === 0 ? "与上期持平" : (avgDiff > 0 ? "比上期多 " : "比上期少 ") + Math.abs(Math.round(avgDiff)) + " kcal" }}
       </view>
     </view>
 
@@ -72,9 +85,16 @@ import { onShow } from "@dcloudio/uni-app";
 import { computed, ref } from "vue";
 import { api } from "../../utils/api";
 import { ensureAuth } from "../../stores/user";
-import type { WeeklyReport } from "../../utils/types";
+import type { ReportPeriodType, ReportResp } from "../../utils/types";
 
-const report = ref<WeeklyReport | null>(null);
+const periods: { value: ReportPeriodType; label: string }[] = [
+  { value: "week", label: "周报" },
+  { value: "month", label: "月报" },
+  { value: "year", label: "年报" },
+];
+
+const period = ref<ReportPeriodType>("week");
+const report = ref<ReportResp | null>(null);
 const loaded = ref(false);
 
 const macroRows = computed(() =>
@@ -87,20 +107,56 @@ const macroRows = computed(() =>
     : []
 );
 
+const avgDiff = computed(() => {
+  if (!report.value || report.value.prevAvgKcalIn === null) return 0;
+  return Math.round(report.value.avgKcalIn - report.value.prevAvgKcalIn);
+});
+
 onShow(async () => {
   if (!ensureAuth()) return;
+  await load();
+});
+
+async function load() {
   try {
-    report.value = await api.weeklyReport();
+    report.value = await api.report(period.value);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (msg) uni.showToast({ title: msg, icon: "none" });
   } finally {
     loaded.value = true;
   }
-});
+}
+
+function switchPeriod(p: ReportPeriodType) {
+  if (period.value === p) return;
+  period.value = p;
+  report.value = null;
+  load();
+}
 </script>
 
 <style scoped>
+.seg {
+  display: flex;
+  background: #fff;
+  margin: 20rpx;
+  border-radius: 14rpx;
+  padding: 8rpx;
+}
+.seg-item {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 10rpx;
+  color: #666;
+  font-size: 28rpx;
+}
+.seg-item.on {
+  background: #f0fdf4;
+  color: #16a34a;
+  font-weight: 600;
+}
 .section-title {
   font-size: 32rpx;
   font-weight: 600;
@@ -118,6 +174,10 @@ onShow(async () => {
   font-size: 40rpx;
   font-weight: 700;
   color: #16a34a;
+}
+.prev-line {
+  margin-top: 16rpx;
+  text-align: center;
 }
 .macro-row {
   display: flex;
