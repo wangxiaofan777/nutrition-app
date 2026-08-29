@@ -37,6 +37,8 @@
 - 每餐「换一换」：在备选间切换，并计入近期吃过的菜降低重复
 - 体重记录（按天去重，可补记），记体重后推荐目标自动联动（优先取最近体重记录计算 BMR/TDEE）
 - 报告：周 / 月 / 年切换（月/年为自然周期至今，含与上一等长窗口的日均环比），内容含日均热量 vs 目标、宏量配比、打卡率、体重变化、膳食宝塔类别频次短板
+- 独立管理后台（admin/）：看板 + 菜谱 CRUD（下架为软删除）+ 用户列表；ADMIN_TOKEN 换 HttpOnly Cookie 会话
+- 账号注销：物理删除该用户全部数据（合规要求）
 - 接口与数据表见 server/src/main/resources/schema.sql
 
 **明确不做（出圈声明）：**
@@ -76,10 +78,13 @@ tabBar：今日 / 记录 / 报告 / 我的。
 | POST | /weight | 记体重（按天 upsert） |
 | GET | /weight/list | 体重历史（最近 90 条） |
 | GET | /report/{period} | 周期报告（period = week / month / year） |
+| DELETE | /account | 注销账号（物理删除全部个人数据） |
 | GET | /health | 健康检查（compose healthcheck 用） |
+
+管理后台接口（独立 Cookie 会话，`/api/v1/admin/**`）：auth/login、auth/logout、auth/me、recipes 列表/新增/编辑/下架、stats、users。
 
 ## 7. 里程碑
 
 - **M0（当前仓库）**：可运行骨架——规则引擎 + 上述接口 + 7 个页面 + docker-compose（postgres + server）。
-- **M1**：菜谱库扩充到 300+（成分表校准）、菜谱管理 admin（复用 TalkBuddy admin 模式）、报告分享海报。
+- **M1**：菜谱库扩充到 300+（成分表校准，admin 已就绪）、报告分享海报。
 - **M2**：拍照识别、体脂秤接入、AI 周报文案、会员。

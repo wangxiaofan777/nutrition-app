@@ -12,6 +12,7 @@ import java.util.List;
 public class NutriProperties {
 
     private String jwtSecret = "";
+    private String adminToken = "";
     private String wxAppid = "";
     private String wxSecret = "";
     /** 无 appid 时是否允许开发兜底登录（仅本地开发使用） */

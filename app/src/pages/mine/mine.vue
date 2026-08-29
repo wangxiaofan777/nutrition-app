@@ -25,6 +25,7 @@
       <button class="action" @click="goQuiz">✏️ 修改身体指标</button>
       <button class="action" @click="goWeight">⚖️ 记录体重</button>
       <button class="action logout" @click="onLogout">退出登录</button>
+      <button class="action logout" @click="onDeleteAccount">注销账号并删除数据</button>
     </view>
 
     <view class="muted about">
@@ -73,6 +74,29 @@ function onLogout() {
       if (res.confirm) {
         clearAuth();
         uni.reLaunch({ url: "/pages/login/login" });
+      }
+    },
+  });
+}
+
+function onDeleteAccount() {
+  uni.showModal({
+    title: "注销账号",
+    content: "将永久删除你的身体指标、饮食记录、体重与方案数据，且不可恢复。确定继续？",
+    confirmText: "注销",
+    confirmColor: "#ef4444",
+    success: async (res) => {
+      if (!res.confirm) return;
+      try {
+        await api.deleteAccount();
+        uni.showToast({ title: "已注销", icon: "none" });
+        clearAuth();
+        setTimeout(() => uni.reLaunch({ url: "/pages/login/login" }), 500);
+      } catch (e) {
+        uni.showToast({
+          title: e instanceof Error ? e.message : "注销失败",
+          icon: "none",
+        });
       }
     },
   });

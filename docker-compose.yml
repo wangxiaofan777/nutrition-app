@@ -23,6 +23,7 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?required}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       WX_APPID: ${WX_APPID:-}
       WX_SECRET: ${WX_SECRET:-}
       TZ: Asia/Shanghai

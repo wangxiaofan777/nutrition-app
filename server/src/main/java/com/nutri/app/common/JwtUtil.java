@@ -15,6 +15,7 @@ import java.util.Date;
 public class JwtUtil {
 
     private static final long TTL_MS = Duration.ofDays(30).toMillis();
+    private static final long ADMIN_TTL_MS = Duration.ofHours(2).toMillis();
     private static final int MIN_SECRET_BYTES = 32;
 
     private final SecretKey key;
@@ -44,6 +45,27 @@ public class JwtUtil {
                     .parseSignedClaims(token).getPayload().getSubject());
         } catch (JwtException | IllegalArgumentException e) {
             return null;
+        }
+    }
+
+    /** 管理后台会话令牌（与用户 JWT 同密钥、不同 scope，2 小时有效）。 */
+    public String issueAdmin() {
+        return Jwts.builder()
+                .subject("admin")
+                .claim("scope", "admin")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + ADMIN_TTL_MS))
+                .signWith(key)
+                .compact();
+    }
+
+    public boolean parseAdmin(String token) {
+        try {
+            var claims = Jwts.parser().verifyWith(key).build()
+                    .parseSignedClaims(token).getPayload();
+            return "admin".equals(claims.get("scope", String.class));
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
         }
     }
 }

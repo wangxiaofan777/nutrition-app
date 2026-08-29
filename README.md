@@ -11,9 +11,9 @@
 ```
 app/       uni-app 前端（Vue3 + Vite + TS）→ 微信小程序 + H5
 server/    Spring Boot 3.5 + MyBatis-Plus + PostgreSQL（H2 用于零 Docker 本地开发）
-admin/     管理后台（v1.1 建，模式复用 TalkBuddy）
+admin/     管理后台（看板 / 菜谱 CRUD / 用户列表，ADMIN_TOKEN + HttpOnly Cookie）
 docs/      PRD / 算法 / 合规
-scripts/   gen_icons.py 生成 tabBar 占位图标
+scripts/   gen_icons.py 生成 tabBar 占位图标；smoke.py 端到端冒烟
 ```
 
 ## 快速开始（本地开发）
@@ -50,6 +50,16 @@ npm run dev:mp-weixin # 微信小程序，用微信开发者工具导入 dist/de
 ```
 
 本地登录无需真实 appid：`server/config/local.yml`（gitignored，模板 `local.yml.example`）里 `wx-dev-fallback: true` 时，任意 code 都能换到稳定的开发账号。
+
+### 管理后台
+
+```bash
+cd admin
+npm install
+npm run dev   # http://localhost:5174，/api 代理到 localhost:8080
+```
+
+本地口令见 `server/config/local.yml` 的 `nutri.admin-token`（dev-admin-token）；上线时在 `.env` 设置强随机 `ADMIN_TOKEN`，生产端口只绑 127.0.0.1 走 SSH 隧道。
 
 ## 微信小程序上线前
 

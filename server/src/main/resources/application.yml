@@ -27,6 +27,7 @@ mybatis-plus:
 
 nutri:
   jwt-secret: ${JWT_SECRET:}
+  admin-token: ${ADMIN_TOKEN:}
   wx-appid: ${WX_APPID:}
   wx-secret: ${WX_SECRET:}
   # 无 appid 时是否允许开发兜底登录（仅本地开发）

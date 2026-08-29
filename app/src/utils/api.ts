@@ -40,7 +40,7 @@ interface Payload<T> {
 }
 
 function request<T>(
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   data?: unknown
 ): Promise<T> {
@@ -109,4 +109,6 @@ export const api = {
 
   report: (period: ReportPeriodType) =>
     request<ReportResp>("GET", `/api/v1/report/${period}`),
+
+  deleteAccount: () => request<void>("DELETE", "/api/v1/account"),
 };

@@ -11,20 +11,27 @@ import urllib.request
 from urllib.parse import quote
 
 BASE = os.environ.get("SMOKE_BASE", "http://localhost:8080")
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "dev-admin-token")
 passed, failed = [], []
+_last_headers = None  # 最近一次响应的头（取 Set-Cookie 用）
 
 
-def call(method, path, body=None, token=None, expect=200):
+def call(method, path, body=None, token=None, cookie=None, expect=200):
+    global _last_headers
     req = urllib.request.Request(BASE + path, method=method)
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", "Bearer " + token)
+    if cookie:
+        req.add_header("Cookie", cookie)
     data = json.dumps(body).encode() if body is not None else None
     try:
         with urllib.request.urlopen(req, data=data, timeout=15) as resp:
             status, payload = resp.status, json.loads(resp.read())
+            _last_headers = resp.headers
     except urllib.error.HTTPError as e:
         status, payload = e.code, json.loads(e.read() or b"{}")
+        _last_headers = e.headers
     if expect == 200:
         ok = status == 200 and payload.get("code") == 0
     else:
@@ -134,6 +141,48 @@ def main():
     # 14. 未登录 401
     ok, p = call("GET", "/api/v1/profile", expect=401)
     step("401 without token", ok, p)
+
+    # 15. 管理后台：未登录/错口令/正确登录（Cookie 会话）
+    ok, p = call("GET", "/api/v1/admin/stats", expect=401)
+    step("admin stats 401 without session", ok, p)
+    ok, p = call("POST", "/api/v1/admin/auth/login", {"password": "wrong"}, expect=401)
+    step("admin login wrong password", ok, p)
+    ok, p = call("POST", "/api/v1/admin/auth/login", {"password": ADMIN_TOKEN})
+    set_cookie = (_last_headers.get("Set-Cookie") if _last_headers else "") or ""
+    admin_cookie = set_cookie.split(";")[0] if set_cookie else ""
+    step("admin login sets cookie", ok and "admin_session=" in admin_cookie, p or set_cookie)
+
+    # 16. 看板 + 用户列表
+    ok, p = call("GET", "/api/v1/admin/stats", cookie=admin_cookie)
+    stats = p.get("data") or {}
+    step("admin stats", ok and int(stats.get("userCount") or 0) >= 1, p)
+    ok, p = call("GET", "/api/v1/admin/users?page=1", cookie=admin_cookie)
+    step("admin users page", ok and len((p.get("data") or {}).get("rows") or []) >= 1, p)
+
+    # 17. 菜谱管理：新增 → 用户端可见 → 编辑 → 下架 → 用户端不可见
+    admin_recipe = {"name": "冒烟测试菜", "mealType": 0, "kcal": 300, "proteinG": 10,
+                    "fatG": 10, "carbG": 40, "category": 7, "cookMinutes": 10,
+                    "tags": "冒烟", "status": 1}
+    ok, p = call("POST", "/api/v1/admin/recipes", admin_recipe, cookie=admin_cookie)
+    recipe_id = (p.get("data") or {}).get("id")
+    step("admin create recipe", ok and recipe_id, p)
+    ok, p = call("GET", "/api/v1/recipes?keyword=" + quote("冒烟测试菜"), token=token)
+    step("user sees new recipe", ok and len(p.get("data") or []) == 1, p)
+    admin_recipe["kcal"] = 350
+    ok, p = call("PUT", f"/api/v1/admin/recipes/{recipe_id}", admin_recipe, cookie=admin_cookie)
+    step("admin update recipe", ok and p.get("data", {}).get("kcal") == 350, p)
+    ok, p = call("DELETE", f"/api/v1/admin/recipes/{recipe_id}", cookie=admin_cookie)
+    step("admin offline recipe", ok, p)
+    ok, p = call("GET", "/api/v1/recipes?keyword=" + quote("冒烟测试菜"), token=token)
+    step("user no longer sees offline recipe", ok and len(p.get("data") or []) == 0, p)
+
+    # 18. 注销账号：删除全部数据，原 token 数据为空，同 code 重登为新账号
+    ok, p = call("DELETE", "/api/v1/account", token=token)
+    step("delete account", ok, p)
+    ok, p = call("GET", "/api/v1/plan/today", token=token, expect=400)
+    step("plan rejected after deletion", ok, p)
+    ok, p = call("POST", "/api/v1/auth/wechat", {"code": code})
+    step("re-login starts fresh", ok and p.get("data", {}).get("needQuiz") is True, p)
 
     print(f"\n== {len(passed)} passed, {len(failed)} failed ==")
     raise SystemExit(1 if failed else 0)
