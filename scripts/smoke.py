@@ -156,6 +156,8 @@ def main():
     ok, p = call("GET", "/api/v1/admin/stats", cookie=admin_cookie)
     stats = p.get("data") or {}
     step("admin stats", ok and int(stats.get("userCount") or 0) >= 1, p)
+    step("seed recipes >= 80", int(stats.get("activeRecipeCount") or 0) >= 80,
+         f"active={stats.get('activeRecipeCount')}")
     ok, p = call("GET", "/api/v1/admin/users?page=1", cookie=admin_cookie)
     step("admin users page", ok and len((p.get("data") or {}).get("rows") or []) >= 1, p)
 
