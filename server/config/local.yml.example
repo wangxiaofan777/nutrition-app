@@ -3,6 +3,8 @@
 nutri:
   # 至少 32 字节；可用 `openssl rand -hex 32` 生成
   jwt-secret: ""
+  # 管理后台登录口令（admin/ 后台用）
+  admin-token: ""
   wx-appid: ""
   wx-secret: ""
   # 本地无 appid 时允许开发兜底登录

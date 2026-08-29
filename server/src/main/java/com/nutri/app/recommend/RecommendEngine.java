@@ -12,6 +12,8 @@ public final class RecommendEngine {
 
     private static final double RECENT_PENALTY = 0.5;
     private static final double MACRO_WEIGHT = 0.5;
+    /** 每日抖动幅度：让不同日期即使数据相同也排出不完全相同的菜单 */
+    private static final double DAY_JITTER = 0.15;
 
     private RecommendEngine() {
     }
@@ -28,21 +30,23 @@ public final class RecommendEngine {
      * @param targetKcal  当日目标热量（不是该餐的）
      * @param recentIds   近 N 天吃过的菜谱 id（降低重复）
      * @param count       需要的候选数（v1 = 3：1 主推 + 2 备选）
+     * @param seed        当日种子（userId+日期+餐次），同一天结果稳定、跨天有差异
      */
     public static List<Candidate> select(List<Candidate> pool, MealType meal, double targetKcal,
-                                         Set<Long> recentIds, int count) {
+                                         Set<Long> recentIds, int count, long seed) {
         double mealTarget = NutrientMath.mealKcal(targetKcal, meal);
         return pool.stream()
                 .filter(c -> c.mealType() == MealType.COMMON.getCode() || c.mealType() == meal.getCode())
-                .sorted(Comparator.comparingDouble(c -> score(c, mealTarget, recentIds)))
+                .sorted(Comparator.comparingDouble(c -> score(c, mealTarget, recentIds, seed)))
                 .limit(count)
                 .toList();
     }
 
-    static double score(Candidate c, double mealTargetKcal, Set<Long> recentIds) {
+    static double score(Candidate c, double mealTargetKcal, Set<Long> recentIds, long seed) {
         double kcalDev = Math.abs(c.kcal() - mealTargetKcal) / Math.max(mealTargetKcal, 1);
         return kcalDev + MACRO_WEIGHT * macroDeviation(c)
-                + (recentIds != null && recentIds.contains(c.id()) ? RECENT_PENALTY : 0);
+                + (recentIds != null && recentIds.contains(c.id()) ? RECENT_PENALTY : 0)
+                + dayJitter(seed, c.id());
     }
 
     /** 三大营养素供能占比与 50/25/25 的偏差和。 */
@@ -57,5 +61,14 @@ public final class RecommendEngine {
         return Math.abs(proteinKcal / total - NutrientMath.PROTEIN_RATIO)
                 + Math.abs(fatKcal / total - NutrientMath.FAT_RATIO)
                 + Math.abs(carbKcal / total - NutrientMath.CARB_RATIO);
+    }
+
+    /** 由 (当日种子, 菜谱 id) 派生的确定性伪随机抖动，范围 [0, DAY_JITTER)。 */
+    static double dayJitter(long seed, long id) {
+        long x = seed * 1000003L + id * 31L + 7L;
+        x ^= x >>> 33;
+        x *= 0xff51afd7ed558ccdL;
+        x ^= x >>> 33;
+        return (Math.abs(x % 1000) / 1000.0) * DAY_JITTER;
     }
 }

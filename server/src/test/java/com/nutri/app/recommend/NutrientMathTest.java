@@ -62,13 +62,41 @@ class NutrientMathTest {
     void recommendEnginePrefersKcalFitAndPenalizesRecent() {
         double target = 2000;
         var fit = new RecommendEngine.Candidate(1, "贴合", 2, 700, 35, 15, 80, 4, 20, "");
-        var off = new RecommendEngine.Candidate(2, "偏离", 2, 1200, 20, 40, 140, 1, 30, "");
+        // 与「昨天吃过」的分差必须大于日抖动上限 0.15，否则任意种子下都可能翻转
+        var off = new RecommendEngine.Candidate(2, "偏离", 2, 1400, 20, 40, 140, 1, 30, "");
         var recentFit = new RecommendEngine.Candidate(3, "昨天吃过", 2, 700, 35, 15, 80, 4, 20, "");
 
-        var picked = RecommendEngine.select(List.of(fit, off, recentFit), MealType.LUNCH, target,
-                java.util.Set.of(3L), 2);
-        assertEquals(List.of(1L, 3L), picked.stream().map(RecommendEngine.Candidate::id).toList());
-        assertTrue(RecommendEngine.score(fit, 800, java.util.Set.of())
-                < RecommendEngine.score(off, 800, java.util.Set.of()));
+        for (long seed = 0; seed < 50; seed++) {
+            var picked = RecommendEngine.select(List.of(fit, off, recentFit), MealType.LUNCH, target,
+                    java.util.Set.of(3L), 2, seed);
+            assertEquals(List.of(1L, 3L), picked.stream().map(RecommendEngine.Candidate::id).toList(),
+                    "seed=" + seed);
+        }
+        assertTrue(RecommendEngine.score(fit, 800, java.util.Set.of(), 42L)
+                < RecommendEngine.score(off, 800, java.util.Set.of(), 42L));
+        // 同种子确定性：同一批候选、同一种子，排序结果稳定
+        var again = RecommendEngine.select(List.of(fit, off, recentFit), MealType.LUNCH, target,
+                java.util.Set.of(3L), 2, 42L);
+        assertEquals(pickedIds(RecommendEngine.select(List.of(fit, off, recentFit), MealType.LUNCH,
+                target, java.util.Set.of(3L), 2, 42L)), pickedIds(again));
+    }
+
+    private static List<Long> pickedIds(List<RecommendEngine.Candidate> picked) {
+        return picked.stream().map(RecommendEngine.Candidate::id).toList();
+    }
+
+    @Test
+    void dayJitterIsBoundedAndDeterministic() {
+        double j1 = RecommendEngine.dayJitter(42L, 7L);
+        assertEquals(j1, RecommendEngine.dayJitter(42L, 7L), 0);
+        assertTrue(j1 >= 0 && j1 < 0.15);
+        // 同一候选、不同日期种子 → 抖动应可区分（跨天菜单才会变化）
+        long differentDays = 0;
+        for (long seed = 0; seed < 20; seed++) {
+            if (Double.compare(RecommendEngine.dayJitter(seed, 7L), j1) != 0) {
+                differentDays++;
+            }
+        }
+        assertTrue(differentDays > 0);
     }
 }

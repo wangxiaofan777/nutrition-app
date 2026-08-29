@@ -34,3 +34,26 @@ jobs:
       - name: Type check
         working-directory: app
         run: npm run type-check
+
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: Install
+        working-directory: admin
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        working-directory: admin
+        run: npm run build
+
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check recipe seed consistency
+        run: python3 scripts/check_recipes.py

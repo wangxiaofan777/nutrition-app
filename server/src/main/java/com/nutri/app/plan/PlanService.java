@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Slf4j
@@ -156,8 +157,9 @@ public class PlanService {
 
         for (MealType meal : new MealType[]{MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER}) {
             double mealTarget = NutrientMath.mealKcal(plan.getTargetKcal(), meal);
+            long seed = (long) Objects.hash(userId, plan.getPlanDate(), meal.getCode()) * 31 + meal.getCode();
             List<RecommendEngine.Candidate> picked =
-                    RecommendEngine.select(candidates, meal, plan.getTargetKcal(), recentIds, OPTIONS_PER_MEAL);
+                    RecommendEngine.select(candidates, meal, plan.getTargetKcal(), recentIds, OPTIONS_PER_MEAL, seed);
             if (picked.isEmpty()) {
                 throw ApiException.badRequest("菜谱库缺少 " + meal.getLabel() + " 数据，请先补充内容");
             }

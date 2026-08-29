@@ -10,7 +10,10 @@
     </view>
 
     <view class="card" v-if="report">
-      <view class="section-title">{{ report.periodLabel }}（{{ report.start }} ~ {{ report.end }}）</view>
+      <view class="title-row">
+        <view class="section-title">{{ report.periodLabel }}（{{ report.start }} ~ {{ report.end }}）</view>
+        <button size="mini" class="btn-plain" @click="goPoster">分享海报</button>
+      </view>
       <view class="stat-grid">
         <view class="stat">
           <view class="stat-num">{{ Math.round(report.avgKcalIn) }}</view>
@@ -25,7 +28,7 @@
           <view class="muted">打卡率（{{ report.checkinCount }} 餐）</view>
         </view>
       </view>
-      <view class="muted prev-line" v-if="report.prevAvgKcalIn !== null">
+      <view class="muted prev-line" v-if="report.prevAvgKcalIn != null">
         上一周期日均 {{ Math.round(report.prevAvgKcalIn) }} kcal，
         {{ avgDiff === 0 ? "与上期持平" : (avgDiff > 0 ? "比上期多 " : "比上期少 ") + Math.abs(Math.round(avgDiff)) + " kcal" }}
       </view>
@@ -42,7 +45,7 @@
 
     <view class="card" v-if="report">
       <view class="section-title">体重变化</view>
-      <view v-if="report.weightDelta !== null">
+      <view v-if="report.weightDelta != null">
         <view class="weight-line">
           <text class="muted">{{ report.weightStart }} kg → {{ report.weightEnd }} kg</text>
           <text :class="['weight-delta', { down: report.weightDelta < 0, up: report.weightDelta > 0 }]">
@@ -108,7 +111,7 @@ const macroRows = computed(() =>
 );
 
 const avgDiff = computed(() => {
-  if (!report.value || report.value.prevAvgKcalIn === null) return 0;
+  if (!report.value || report.value.prevAvgKcalIn == null) return 0;
   return Math.round(report.value.avgKcalIn - report.value.prevAvgKcalIn);
 });
 
@@ -134,6 +137,10 @@ function switchPeriod(p: ReportPeriodType) {
   report.value = null;
   load();
 }
+
+function goPoster() {
+  uni.navigateTo({ url: `/pages/report/poster?period=${period.value}` });
+}
 </script>
 
 <style scoped>
@@ -156,6 +163,19 @@ function switchPeriod(p: ReportPeriodType) {
   background: #f0fdf4;
   color: #16a34a;
   font-weight: 600;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+.title-row .section-title {
+  margin-bottom: 0;
+}
+.btn-plain {
+  background: #f0fdf4;
+  color: #16a34a;
 }
 .section-title {
   font-size: 32rpx;

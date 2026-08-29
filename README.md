@@ -13,7 +13,7 @@ app/       uni-app 前端（Vue3 + Vite + TS）→ 微信小程序 + H5
 server/    Spring Boot 3.5 + MyBatis-Plus + PostgreSQL（H2 用于零 Docker 本地开发）
 admin/     管理后台（看板 / 菜谱 CRUD / 用户列表，ADMIN_TOKEN + HttpOnly Cookie）
 docs/      PRD / 算法 / 合规
-scripts/   gen_icons.py 生成 tabBar 占位图标；smoke.py 端到端冒烟
+scripts/   gen_icons.py 生成 tabBar 占位图标；smoke.py 端到端冒烟；check_recipes.py 菜谱种子校验
 ```
 
 ## 快速开始（本地开发）

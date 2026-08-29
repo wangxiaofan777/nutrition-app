@@ -13,6 +13,10 @@
       "style": { "navigationBarTitleText": "报告" }
     },
     {
+      "path": "pages/report/poster",
+      "style": { "navigationBarTitleText": "分享海报" }
+    },
+    {
       "path": "pages/mine/mine",
       "style": { "navigationBarTitleText": "我的" }
     },
