@@ -1,0 +1,25 @@
+{
+  "name": "饭搭子",
+  "appid": "",
+  "description": "根据身体指标推荐三餐，记录饮食与体重，生成周期报告",
+  "versionName": "0.1.0",
+  "versionCode": "1",
+  "vueVersion": "3",
+  "locale": "zh-Hans",
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "postcss": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "饭搭子",
+    "router": {
+      "mode": "hash"
+    }
+  }
+}
